@@ -38,5 +38,17 @@ The design doc suggests Redis `INCR`. That can leave **gaps** (number consumed, 
 - `UNIQUE(mobile, program_id)` as in the design (409 on duplicate enrolment).
 - Student list is filtered to the selected branch by default; "Show all branches" removes the filter.
 
+## Deviations from the design document
+| Design document | This implementation | Why |
+|---|---|---|
+| Redis `INCR` for receipts | per-branch counter row inside the payment transaction | no gaps when an insert fails |
+| `DHK00000042` receipt format | 10-digit number per branch | requirement says 10-digit and the column is `VARCHAR(10)` |
+| globally unique receipt number | unique per `(branch, receipt number)` | numbers are sequential per branch |
+| separate Write / Read DbContext | one `AppDbContext`, queries use `AsNoTracking` + projection | less ceremony at this scale |
+| FluentValidation + ValidationBehavior | validation in handlers and domain | smaller surface; same HTTP results |
+| TransactionBehavior | each command handler owns its transaction | payment needs lock → transaction → row-lock ordering |
+| RedLock.net | single-node Redis lock + `SELECT … FOR UPDATE` backstop | correctness does not depend on Redis alone |
+| Testcontainers integration tests | domain unit tests only | not done; listed below |
+
 ## Production improvements
-EF migrations, integration tests with Testcontainers (concurrent payment test), auth + audit log of who collected/reversed, idempotency keys on payment POST, metrics/tracing, rate limiting.
+EF migrations, integration tests with Testcontainers (concurrent payment and reversal tests — the main gap today), auth + audit log of who collected/reversed, idempotency keys on payment POST, metrics/tracing, rate limiting.

@@ -1,9 +1,7 @@
 # AI usage
 
-> Fill this in honestly before submitting. The assignment asks for which tools were used where, mistakes found and how they were corrected.
-
 ## Tools used
-- Claude (Anthropic) — generated the first version of the backend and frontend from the system design document.
+- Claude (Anthropic) — generated the first version of the backend and frontend from the system design document, then was used again to review the code against the requirements, run it, and fix the bugs listed below.
 
 ## Where AI was used
 - Solution structure, domain model, command/query handlers, EF Core mapping, middleware.
@@ -22,3 +20,7 @@
 - Domain logic (discount rounding .5, overpayment, reversal-once, snapshot after fee change, Dhaka midnight boundaries) compiled and checked.
 - Payment/reversal SQL strategy (Redis lock + `SELECT … FOR UPDATE` + per-branch counter row) run on real PostgreSQL 16 + Redis 7: 40 concurrent payments on one student with due 1000 → exactly 10 succeed, 30 rejected (422); 200 concurrent payments over 50 students / 2 branches → receipts 1..N gap-free and unique per branch; 10 concurrent reversals of one payment → 1 success, 9 × 409; a reversed receipt number is never reused.
 - UI flow in a real browser (Playwright, browser timezone deliberately set to America/New_York): setup, enroll with .5 rounding preview, fee change after enrolment, double-click on Pay and Reverse, overpayment message, reversal reason, Dhaka time display, daily report counts, search.
+
+## Limits of the verification
+- The automated checks above ran the payment/reversal SQL strategy and the UI against a mock API in a sandbox; the full .NET solution (`dotnet build`, `dotnet test`, running the API) was built and run on my own machine.
+- There are no Testcontainers integration tests in the repository yet (see DECISIONS.md → Production improvements).
