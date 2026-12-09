@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: studentfee
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d studentfee"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  # Optional: run the API in Docker too:  docker compose --profile full up --build
+  backend:
+    profiles: ["full"]
+    build: ./backend
+    ports:
+      - "8080:8080"
+    environment:
+      POSTGRES_CONNECTION: "Host=postgres;Port=5432;Database=studentfee;Username=postgres;Password=postgres"
+      REDIS_CONNECTION: "redis:6379"
+      ASPNETCORE_URLS: "http://0.0.0.0:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+volumes:
+  pgdata:
